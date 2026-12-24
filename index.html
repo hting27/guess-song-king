@@ -94,6 +94,32 @@ a{color:inherit;font-weight:700;text-underline-offset:3px}
 .type button{padding:14px 24px;font-size:18px;flex:none}
 .mine{margin-top:12px}
 
+/* 對戰 */
+.go.alt{background:var(--paper)}
+#room h2{font-family:inherit;font-weight:900;font-size:clamp(32px,5vw,52px)}
+#room h3{margin:0 0 6px;font-size:20px;font-weight:900}
+.fld{display:block;font-weight:900;margin-bottom:16px}
+.fld input{display:block;width:100%;max-width:340px;margin-top:6px;background:var(--paper);color:var(--ink);border:0;border-radius:14px;padding:12px 16px;font-size:18px;font-weight:700}
+#jc{text-transform:uppercase;letter-spacing:.2em}#jc::placeholder{letter-spacing:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:8px 0 22px}
+.two>*{background:var(--deep);border-radius:18px;padding:20px}.two p{margin-bottom:18px}
+#vs{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+#codebox{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:16px 0 8px}
+.code{font:400 clamp(44px,8vw,80px)/1.1 var(--disp);color:var(--sun);letter-spacing:.06em;user-select:all}
+#wait{margin:10px 0 18px;min-height:1.5em}
+.who{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px 20px}
+#pl,.duel{list-style:none;margin:0;padding:0}
+#pl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #1b111022;font-weight:900;font-size:18px}
+#pl b{font:400 20px/1 var(--disp);color:var(--red)}#pl strong{font-variant-numeric:tabular-nums}
+#pl span{overflow-wrap:anywhere}#pl small{font-size:13px;background:var(--ink);color:var(--paper);border-radius:99px;padding:2px 9px;margin-inline-start:8px;white-space:nowrap}
+.off{opacity:.45}
+.duel{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;max-height:104px;overflow:auto}
+.duel li{display:flex;gap:8px;align-items:center;background:var(--deep);border-radius:99px;padding:6px 14px;font-weight:700;font-size:15px}
+.duel .me{background:var(--paper);color:var(--ink)}
+.duel span{max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duel strong{font-variant-numeric:tabular-nums}.duel i{font-style:normal;font-size:13px}.duel i:empty{display:none}
+.opts .pick{background:var(--sun)}
+
 /* 結算 */
 #over{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:start;padding-block:16px}
 .crown{width:min(220px,50%);display:block;margin-bottom:14px}
@@ -108,13 +134,15 @@ a{color:inherit;font-weight:700;text-underline-offset:3px}
 .foot{font-size:14px;margin-top:22px}
 @media(max-width:760px){
  main{align-content:start}
- #home,.play,#over{grid-template-columns:minmax(0,1fr)}
+ #home,.play,#over,#vs{grid-template-columns:minmax(0,1fr)}
+ .duel{margin-bottom:10px;flex-wrap:nowrap}.duel li{flex:none;padding:4px 12px}
  #home .deck{width:min(74%,300px);order:-1}
  .play{gap:14px}.play .deck{width:min(56%,230px)}
  .bar{margin-bottom:12px;gap:4px 16px}.vol span{display:none}
  .note{min-height:1.6em;margin-bottom:6px}.opts button{min-height:58px;padding:6px 14px}
  .list{max-height:none}
 }
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.modes{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -127,11 +155,36 @@ a{color:inherit;font-weight:700;text-underline-offset:3px}
     <p class="sub">聽一段旋律，四選一。答得越快，分數越高。</p>
     <fieldset><legend>歌單（可複選）</legend><div class="chips" id="cats"></div></fieldset>
     <fieldset><legend>玩法</legend><div class="modes" id="modes"></div></fieldset>
-    <div class="row"><button class="go" id="start">開始猜歌</button><span id="best"></span></div>
+    <div class="row"><button class="go" id="start">開始猜歌</button><button class="go alt" id="duo">和朋友對戰</button><span id="best"></span></div>
     <p class="msg" id="msg" role="alert"></p>
     <p class="foot">歌曲試聽由 Apple Music 提供，歌詞由 LRCLIB 提供，需要連線並開啟聲音。</p>
   </div>
   <div class="deck" id="homeDeck"></div>
+</section>
+
+<section id="room" hidden>
+  <div id="gate">
+    <h2>和朋友對戰</h2>
+    <p class="sub">大家同時聽同一首歌，比誰猜得又快又準。</p>
+    <label class="fld">你的名字<input id="nick" maxlength="12" autocomplete="nickname" placeholder="最多 12 個字"></label>
+    <div class="two">
+      <div><h3>開新房間</h3><p>你會拿到一組代碼，傳給朋友就能加入。</p><button class="go" id="mk">創立房間</button></div>
+      <form id="join"><h3>加入房間</h3><label class="fld">房間代碼<input id="jc" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 碼"></label><button class="go">加入</button></form>
+    </div>
+    <button class="ghost" id="rback">回首頁</button>
+  </div>
+  <div id="vs" hidden>
+    <div>
+      <h2 id="vsT"></h2>
+      <div id="codebox"><div class="code" id="code"></div><button class="ghost" id="inv">複製邀請連結</button></div>
+      <p class="msg" id="wait" aria-live="polite"></p>
+      <div id="set"><fieldset><legend>歌單（可複選）</legend><div class="chips" id="rcats"></div></fieldset>
+      <fieldset><legend>題數</legend><div class="chips" id="rnum"></div></fieldset></div>
+      <div class="row"><button class="go" id="go2">開始對戰</button><button class="go" id="re">再來一局</button><button class="ghost" id="out">離開房間</button></div>
+    </div>
+    <div class="who"><h3 id="plT"></h3><ol id="pl"></ol></div>
+  </div>
+  <p class="msg" id="rmsg" role="alert"></p>
 </section>
 
 <section id="game" hidden>
@@ -141,6 +194,7 @@ a{color:inherit;font-weight:700;text-underline-offset:3px}
     <span class="end"><label class="vol"><span>音量</span><input id="vol" type="range" min="0" max="1" step=".05" aria-label="音量"></label>
     <button class="ghost" id="quit">離開</button></span>
   </div>
+  <ol class="duel" id="duel" hidden></ol>
   <div class="play">
     <div class="deck" id="deck"></div>
     <div>
@@ -1616,9 +1670,9 @@ let cats=load('cats',['c90','new']).filter(c=>CATS.some(x=>x[0]===c)),mode=load(
 if(!cats.length)cats=['c90'];
 if(!MODES.some(m=>m[0]===mode))mode='classic';
 audio.volume=$('vol').value=load('vol',.8);
-const media={};let G=null,Q=null,tick=0,ac;
+const media={};let G=null,Q=null,B=null,tick=0,ac;
 
-const show=id=>{for(const s of['home','game','over'])$(s).hidden=s!==id;scrollTo(0,0)};
+const show=id=>{for(const s of['home','room','game','over'])$(s).hidden=s!==id;scrollTo(0,0)};
 // 接下一句只有華語歌；沒選到華語歌單時兩個都用
 const LCATS=['c90','new','jay','jj','mango','list'];
 const active=()=>{if(mode!=='lyric')return cats;const a=cats.filter(c=>LCATS.includes(c));return a.length?a:['c90','new']};
@@ -1654,16 +1708,22 @@ async function fetchMedia(pool){
       a:t.previewUrl,art:/^https:/.test(t.artworkUrl100)?t.artworkUrl100:'',u:/^https:/.test(t.trackViewUrl)?t.trackViewUrl:''};
   }
 }
+function unlock(){
+  // 在點擊當下先解鎖音訊（iOS Safari）
+  audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';audio.play().catch(()=>{});
+}
+// 每個歌單輪流抽，大歌單才不會蓋過小歌單；同一首歌只出現一次
+function draw(from,ok){
+  const seen=new Set,by=from.map(c=>shuffle(SONGS.filter(s=>s[0]===c&&ok(s)))),pool=by.flat(),queue=[];
+  while(by.some(l=>l.length))for(const l of shuffle(by)){let s;while((s=l.pop())&&seen.has(s[1]));if(s){seen.add(s[1]);queue.push(s)}}
+  return{pool,queue};
+}
 async function start(){
   const btn=$('start');if(btn.disabled)return;
   btn.disabled=$('again').disabled=true;btn.textContent='準備唱片中…';$('msg').textContent='';
-  // 在點擊當下先解鎖音訊（iOS Safari）
-  audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';audio.play().catch(()=>{});
+  unlock();
   try{
-    // 每個歌單輪流抽，大歌單才不會蓋過小歌單；同一首歌只出現一次
-    const seen=new Set,by=active().map(c=>shuffle(SONGS.filter(s=>s[0]===c&&(mode!=='lyric'||CUES[s[1]]))));
-    const pool=by.flat(),queue=[];
-    while(by.some(l=>l.length))for(const l of shuffle(by)){let s;while((s=l.pop())&&seen.has(s[1]));if(s){seen.add(s[1]);queue.push(s)}}
+    const{pool,queue}=draw(active(),s=>mode!=='lyric'||CUES[s[1]]);
     await fetchMedia(queue.slice(0,40));
     if(!queue.slice(0,40).some(s=>media[s[1]]))throw Error('few');
     G={pool,queue,n:0,score:0,combo:0,maxCombo:0,right:0,life:3,half:mode==='survive'?3:2,log:[]};
@@ -1672,7 +1732,7 @@ async function start(){
   btn.disabled=$('again').disabled=false;btn.textContent='開始猜歌';
 }
 function hud(){
-  $('qn').textContent=mode==='survive'?G.n:`${G.n}/10`;$('score').textContent=G.score;$('combo').textContent=G.combo;
+  $('qn').textContent=mode==='survive'?G.n:`${G.n}/${B?B.S.total:10}`;$('score').textContent=G.score;$('combo').textContent=G.combo;
   $('lifeBox').hidden=mode!=='survive';$('life').textContent=G.life;
 }
 // ---- 接下一句 ----
@@ -1743,7 +1803,7 @@ function answerLyric(give){
 $('form').onsubmit=e=>{e.preventDefault();answerLyric(false)};
 $('line').oninput=()=>{if(Q&&!Q.done)boxes()};
 $('tip').onclick=()=>{if(!Q||Q.done||!Q.live||Q.tips>=Q.cue[1]-1)return;Q.tips++;boxes()};
-$('replay').onclick=()=>{if(!Q?.live)return;if(Q.done)$('deck').classList.add('spin');play(Q.base)};
+$('replay').onclick=()=>{if(!Q?.live)return;if(B){try{audio.currentTime=0}catch{}audio.play().catch(()=>{});return}if(Q.done)$('deck').classList.add('spin');play(Q.base)};
 $('pass').onclick=()=>answerLyric(true);
 
 function ready(s,go){const q=Q;if(media[s[1]])return go();
@@ -1753,6 +1813,21 @@ function refill(){
   while(q.length&&asked.has(q[0][1])&&!media[q[0][1]])q.shift();
   if(q.slice(0,15).some(s=>!asked.has(s[1])))fetchMedia(q.slice(0,50)).catch(()=>{});
 }
+function options(s,all){
+  // 選項優先取同分類，歌名不重複
+  const seen=new Set([s[2]]),wrong=[];
+  for(const x of[...shuffle(all.filter(x=>x[3]===s[3])).slice(0,2),...shuffle(all.filter(x=>x[0]===s[0])),...shuffle(all)])if(wrong.length<3&&!seen.has(x[2])){seen.add(x[2]);wrong.push(x)}
+  return shuffle([s,...wrong]);
+}
+function question(s,opts){
+  Q={s,opts,done:false,step:0,left:SECS,base:0,live:false,halved:false};
+  label.style.backgroundImage='';label.classList.remove('art');label.textContent='猜';
+  $('ask').textContent='這首歌是？';
+  $('note').textContent='唱片載入中…';
+  $('opts').innerHTML=Q.opts.map((o,i)=>`<button data-i="${i}" disabled><kbd>${i+1}</kbd><span><b>${esc(o[2])}</b><small>${esc(o[3])}</small></span><i></i></button>`).join('');
+  $('next').hidden=$('apple').hidden=true;$('half').hidden=false;$('more').hidden=mode!=='second';
+  tools();hud();ring.style.strokeDashoffset=0;
+}
 function ask(){
   refill();
   if(!G.queue.length)return finish();
@@ -1760,16 +1835,7 @@ function ask(){
   $('lyric').hidden=!ly;$('opts').hidden=ly;
   if(ly){$('half').hidden=$('more').hidden=true;return askLyric(s)}
   $('tip').hidden=$('pass').hidden=true;$('replay').hidden=false;
-  // 選項優先取同分類，歌名不重複
-  const seen=new Set([s[2]]),wrong=[];
-  for(const x of[...shuffle(G.pool.filter(x=>x[3]===s[3])).slice(0,2),...shuffle(G.pool.filter(x=>x[0]===s[0])),...shuffle(G.pool)])if(wrong.length<3&&!seen.has(x[2])){seen.add(x[2]);wrong.push(x)}
-  Q={s,opts:shuffle([s,...wrong]),done:false,step:0,left:SECS,base:0,live:false,halved:false};
-  label.style.backgroundImage='';label.classList.remove('art');label.textContent='猜';
-  $('ask').textContent='這首歌是？';
-  $('note').textContent='唱片載入中…';
-  $('opts').innerHTML=Q.opts.map((o,i)=>`<button data-i="${i}" disabled><kbd>${i+1}</kbd><span><b>${esc(o[2])}</b><small>${esc(o[3])}</small></span><i></i></button>`).join('');
-  $('next').hidden=$('apple').hidden=true;$('half').hidden=false;$('more').hidden=mode!=='second';
-  tools();hud();ring.style.strokeDashoffset=0;
+  question(s,options(s,G.pool));
   Q.base=mode==='second'?3:0;
   ready(s,()=>{audio.src=media[s[1]].a;play(Q.base)});
   if(media[G.queue[0]?.[1]])pre.src=media[G.queue[0][1]].a;
@@ -1787,7 +1853,7 @@ function play(at){
 }
 audio.onerror=()=>{if(Q&&!Q.done&&!$('game').hidden)skip()};
 function skip(why='這張唱片刮傷了，換一首。'){ // 音檔壞掉：不計分，換下一首
-  if(Q.skipped)return;Q.skipped=true;clearInterval(tick);G.n--;$('note').textContent=why;const q=Q;setTimeout(()=>{if(q===Q&&G)ask()},900)}
+  if(B||Q.skipped)return;Q.skipped=true;clearInterval(tick);G.n--;$('note').textContent=why;const q=Q;setTimeout(()=>{if(q===Q&&G)ask()},900)}
 function began(){
   if(mode==='lyric')return beganLyric();
   Q.live=true;$('deck').classList.add('spin');
@@ -1801,14 +1867,21 @@ function began(){
       const p=(audio.currentTime-Q.base)/STEPS[Q.step];ring.style.strokeDashoffset=Math.min(100,Math.max(0,p*100));
       if(p>=1||audio.ended){audio.pause();clearInterval(tick);$('deck').classList.remove('spin');$('note').textContent=`現在答對可得 ${STEP_PTS[Q.step]} 分`}
     }else{
-      if(!audio.paused&&audio.readyState>2)Q.left=Math.max(0,Q.left-dt/1000);ring.style.strokeDashoffset=100-Q.left/SECS*100;
+      if(B||!audio.paused&&audio.readyState>2)Q.left=Math.max(0,Q.left-dt/1000);ring.style.strokeDashoffset=100-Q.left/SECS*100;
       if(Q.left<=0)answer(-1);
     }
   },40);
 }
+function paint(i,ok,pts){
+  const s=Q.s;
+  [...$('opts').children].forEach((b,j)=>{b.disabled=true;b.classList.remove('pick');const me=Q.opts[j]===s;
+    b.classList.toggle('yes',me);if(j===i&&!me)b.classList.add('no');else if(!me)b.classList.add('dim');
+    b.lastElementChild.textContent=me?(ok?`答對 +${pts}`:'正解'):j===i?'答錯':''});
+}
 function answer(i){
   if(mode==='lyric'||!Q||Q.done||!Q.live)return;
   if(i>=0&&$('opts').children[i]?.disabled)return;
+  if(B)return bAnswer(i);
   Q.done=true;clearInterval(tick);
   const s=Q.s,ok=Q.opts[i]===s;let pts=0;
   if(ok){G.right++;G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
@@ -1817,14 +1890,12 @@ function answer(i){
     pts+=Math.min(5,G.combo-1)*50;G.score+=pts;
   }else{G.combo=0;G.life--}
   G.log.push({s,ok,pts});beep(ok);hud();
-  [...$('opts').children].forEach((b,j)=>{b.disabled=true;const me=Q.opts[j]===s;
-    b.classList.toggle('yes',me);if(j===i&&!me)b.classList.add('no');else if(!me)b.classList.add('dim');
-    b.lastElementChild.textContent=me?(ok?`答對 +${pts}`:'正解'):j===i?'答錯':''});
+  paint(i,ok,pts);
   $('ask').textContent=ok?(G.combo>2?`連對 ${G.combo} 首！`:'答對了！'):i<0?'時間到！':'可惜，猜錯了';
   reveal(s);
 }
 function reveal(s){
-  const m=media[s[1]];
+  const m=media[s[1]]||{};
   if(m.art){label.style.backgroundImage=`url("${encodeURI(m.art.replace('100x100','600x600'))}")`;label.classList.add('art');label.textContent=''}
   $('note').textContent=`${s[2]}，${s[3]}`;
   $('half').hidden=$('more').hidden=true;$('next').hidden=false;
@@ -1851,12 +1922,244 @@ $('opts').onclick=e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.
 $('half').onclick=()=>{if(!Q||Q.done||!Q.live||Q.halved||!G.half)return;Q.halved=true;G.half--;
   shuffle([0,1,2,3].filter(i=>Q.opts[i]!==Q.s)).slice(0,2).forEach(i=>{const b=$('opts').children[i];b.disabled=true;b.classList.add('dim')});tools()};
 $('more').onclick=()=>{if(!Q||Q.done||!Q.live)return;if(Q.step<STEPS.length-1)Q.step++;else return;tools();play(Q.base)};
-$('next').onclick=()=>{if(!Q?.done)return;const o=over();stop();o?finish():ask()};
-$('quit').onclick=$('back').onclick=()=>{stop();G=Q=null;menu();show('home')};
+$('next').onclick=()=>{if(!Q?.done)return;if(B){if(B.host&&B.S.phase==='reveal')hostNext();return}const o=over();stop();o?finish():ask()};
+$('quit').onclick=$('back').onclick=()=>{if(B)return leave();stop();G=Q=null;menu();show('home')};
 $('start').onclick=$('again').onclick=start;
 $('vol').oninput=e=>{audio.volume=+e.target.value;save('vol',audio.volume)};
 addEventListener('keydown',e=>{if(!$('game').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[1-4]$/.test(e.key))answer(e.key-1)});
 menu();
+// ---- 連線對戰 ----
+// 沒有自己的後端：用公開的 MQTT 中繼站傳小段 JSON。兩個站同時用，靠序號去重，其中一個掛掉也能玩。
+// 房主是唯一的裁判，反覆廣播完整狀態；玩家反覆回報自己的狀態。漏掉一則訊息，下一則就補上。
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ',CODE_LEN=5;
+const SITE=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:'https://hting27.github.io/guess-song-king/';
+const BYID=new Map(SONGS.map(s=>[s[1],s]));
+const LOAD_MAX=7000,PLAY_MAX=(SECS+3)*1000,REVEAL_MS=7000,GONE=20000;
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>ABC[b%ABC.length]).join('');
+let bTotal=load('btotal',10);
+if(![5,10,15,20].includes(bTotal))bTotal=10;
+
+// 最小的 MQTT 3.1.1 用戶端：只做訂閱一個主題與 QoS 0 發送
+function relay(url,sub,onmsg,onup){
+  const te=new TextEncoder,td=new TextDecoder;let ws,buf=new Uint8Array,ping,dead=false,up=false;
+  const str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]};
+  const pack=(h,body)=>{const o=[h];let n=body.length;do{let d=n%128;n=n>>7;o.push(n?d|128:d)}while(n);return new Uint8Array([...o,...body])};
+  function open(){
+    if(dead)return;
+    ws=new WebSocket(url,'mqtt');ws.binaryType='arraybuffer';buf=new Uint8Array;
+    ws.onopen=()=>ws.send(pack(0x10,[...str('MQTT'),4,2,0,60,...str('gks'+rnd(12))]));
+    ws.onmessage=e=>{
+      const x=new Uint8Array(e.data),j=new Uint8Array(buf.length+x.length);j.set(buf);j.set(x,buf.length);buf=j;
+      for(;;){
+        let n=0,m=1,i=1,b;
+        do{if(i>=buf.length)return;b=buf[i++];n+=(b&127)*m;m*=128}while(b&128);
+        if(buf.length<i+n)return;
+        const t=buf[0]>>4,p=buf.slice(i,i+n);buf=buf.slice(i+n);
+        if(t===2)ws.send(pack(0x82,[0,1,...str(sub),0]));
+        if(t===9){up=true;ping=setInterval(()=>ws.send(new Uint8Array([0xC0,0])),25000);onup()}
+        if(t===3){const l=p[0]<<8|p[1];try{onmsg(JSON.parse(td.decode(p.slice(2+l))))}catch(e){console.warn('對戰訊息無法處理',e)}}
+      }
+    };
+    ws.onclose=()=>{up=false;clearInterval(ping);if(!dead)setTimeout(open,2000)};
+  }
+  open();
+  return{send:(topic,o)=>{if(up)ws.send(pack(0x30,[...str(topic),...te.encode(JSON.stringify(o))]))},up:()=>up,close:()=>{dead=true;clearInterval(ping);ws.close()}};
+}
+
+let seqLast=0;const seq=()=>seqLast=Math.max(Date.now(),seqLast+1);
+const cleanName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,12);
+const bKey=S=>S.g*100+S.n;
+
+function enter(code,host){
+  const name=cleanName($('nick').value);
+  if(!name){$('rmsg').textContent='先取個名字，朋友才認得你。';$('nick').focus();return}
+  save('nick',name);unlock();
+  const pid=(()=>{try{return sessionStorage.gksPid??=rnd(10)}catch{return rnd(10)}})();
+  B={code,host,id:pid,name,S:null,P:{},me:{k:0,a:null},asked:0,started:0,shown:0,overG:0,t0:Date.now(),seen:0,last:0,prev:mode};
+  mode='classic';
+  const root=`gks-v1/${code}/`;
+  B.out=root+(host?'r':'h');
+  B.net=RELAYS.map(u=>relay(u,root+(host?'h':'r'),m=>B&&(host?hostGet(m):guestGet(m)),()=>{if(!B)return;host?push():report()}));
+  if(host){B.S={g:Math.floor(Date.now()/1000)%1e7,n:0,total:bTotal,phase:'lobby'};hostGet({id:pid,name,seq:seq(),k:0,a:null})}
+  B.loop=setInterval(host?hostLoop:guestLoop,500);
+  $('rmsg').textContent='';room();
+}
+const netSend=o=>B.net.forEach(n=>n.send(B.out,o));
+// 自己的狀態：載入到哪一題、這題的答案
+function report(bye){const m={id:B.id,name:B.name,seq:seq(),k:B.me.k,a:B.me.a,...(bye?{bye:1}:{})};B.sent=Date.now();B.host?hostGet(m):netSend(m)}
+function leave(msg=''){
+  if(!B)return;
+  const b=B;
+  if(b.host){b.S.phase='closed';b.S.seq=seq();netSend(b.S)}else report(true);
+  clearInterval(b.loop);B=null;mode=b.prev;setTimeout(()=>b.net.forEach(n=>n.close()),400);
+  stop();G=Q=null;$('duel').hidden=true;$('vs').hidden=true;$('gate').hidden=false;$('rmsg').textContent=msg;
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  menu();show(msg?'room':'home');
+}
+
+// ---- 房主 ----
+function hostGet(m){
+  if(typeof m?.id!=='string'||m.id.length>12||!(m.seq>0))return;
+  let p=B.P[m.id];
+  if(p&&m.seq<=p.seq)return;
+  if(m.bye){if(p){delete B.P[m.id];push()}return}
+  let ch=false;
+  if(!p){if(Object.keys(B.P).length>=30)return;p=B.P[m.id]={score:0,last:null,ansK:0};ch=true}
+  const back=p.on===false;p.seq=m.seq;p.seen=Date.now();p.on=true;
+  const nm=cleanName(m.name)||'玩家';if(nm!==p.name){p.name=nm;ch=true}
+  p.k=Number(m.k)||0;
+  const k=bKey(B.S),a=m.a;
+  if(a&&B.S.phase==='play'&&a.k===k&&p.ansK!==k){p.ansK=k;p.last={ok:!!a.ok,pts:a.ok?Math.min(1250,Math.max(0,Math.round(Number(a.pts)||0))):0};ch=true}
+  if(ch||back)push();
+}
+function push(){
+  if(!B?.host)return;
+  const S=B.S,k=bKey(S);S.seq=seq();S.el=S.phase==='play'?(Date.now()-B.t0)/1000:0;S.host=B.id;
+  S.cats=cats.map(c=>CATS.find(x=>x[0]===c)?.[1]).join('、');
+  S.players=Object.entries(B.P).map(([id,p])=>({id,name:p.name,score:p.score,on:p.on,ans:p.ansK===k,last:S.phase==='reveal'?p.last:null})).sort((a,b)=>b.score-a.score);
+  B.pushed=Date.now();netSend(S);apply(S);
+}
+function hostLoop(){
+  const now=Date.now(),S=B.S,k=bKey(S),t=now-B.t0;let ch=false;
+  B.P[B.id].seen=now;
+  for(const p of Object.values(B.P))if(p.on&&now-p.seen>GONE){p.on=false;ch=true}
+  const on=Object.values(B.P).filter(p=>p.on);
+  if(S.phase==='load'&&(t>LOAD_MAX||on.every(p=>p.k>=k))){S.phase='play';B.t0=now;ch=true}
+  else if(S.phase==='play'&&(t>PLAY_MAX||on.every(p=>p.ansK===k))){
+    for(const p of Object.values(B.P)){if(p.ansK!==k)p.last={ok:false,pts:0};p.score+=p.last.pts}
+    S.phase='reveal';B.t0=now;ch=true}
+  else if(S.phase==='reveal'&&t>REVEAL_MS)return hostNext();
+  if(ch||now-B.pushed>2500)push();
+}
+async function hostStart(){
+  if(!B?.host||B.S.phase!=='lobby')return;
+  const btn=$('go2');btn.disabled=true;btn.textContent='準備唱片中…';$('rmsg').textContent='';unlock();
+  const b=B;
+  try{
+    const{pool,queue}=draw(cats,()=>true),cand=queue.slice(0,bTotal+15);
+    await fetchMedia(cand);
+    if(b!==B)return;
+    const qs=cand.filter(s=>media[s[1]]).slice(0,bTotal);
+    if(!qs.length)throw Error('few');
+    B.qs=qs.map(s=>({id:s[1],opts:options(s,pool).map(o=>o[1])}));
+    for(const p of Object.values(B.P)){p.score=0;p.last=null}
+    B.S.g++;B.S.n=0;B.S.total=qs.length;hostNext();
+  }catch(e){if(b===B)$('rmsg').textContent='連不上 Apple Music 試聽服務，請確認網路後再試一次。'}
+  btn.disabled=false;btn.textContent='開始對戰';
+}
+function hostNext(){
+  const S=B.S;
+  if(S.n>=S.total){S.phase='over';S.q=null}
+  else{S.n++;S.q={...B.qs[S.n-1],next:B.qs[S.n]?.id};S.phase='load'}
+  B.t0=Date.now();push();
+}
+
+// ---- 玩家（房主自己也走這裡）----
+function guestGet(S){
+  if(!(S?.seq>B.last)||!Array.isArray(S.players))return;
+  B.last=S.seq;B.seen=Date.now();
+  if(S.phase==='closed')return leave('房主關閉了房間。');
+  apply(S);
+}
+function guestLoop(){
+  const now=Date.now();
+  if(!B.S&&now-B.t0>12000)return leave(B.net.some(n=>n.up())?'找不到這個房間。請確認代碼，並請房主保持頁面開著。':'連不上對戰伺服器，請換個網路再試。');
+  if(B.S&&now-B.seen>GONE)return leave('和房主斷線了。');
+  if(now-(B.sent||0)>2500)report();
+}
+function apply(S){
+  B.S=S;const k=bKey(S);
+  if(S.phase==='lobby'){if(!$('game').hidden||B.overG)stop();B.overG=0;G=Q=null;return room()}
+  if(S.phase==='over'){if(B.overG!==S.g){B.overG=S.g;stop();G=Q=null;beep(true)}return room()}
+  B.overG=0;
+  if(B.asked!==k)bAsk(S,k);
+  if(S.phase==='play'&&B.started!==k)bGo(S,k);
+  if(S.phase==='reveal'&&B.shown!==k)bReveal(S,k);
+  duel(S);
+}
+function bAsk(S,k){
+  if(!G||G.g!==S.g)G={g:S.g,score:0,combo:0,maxCombo:0,right:0,life:3,half:0,log:[],queue:[]};
+  const s=BYID.get(S.q.id),os=S.q.opts.map(i=>BYID.get(i));
+  if(!s||os.some(o=>!o))return leave('你和房主的遊戲版本不同，請重新整理頁面後再加入。');
+  B.asked=k;B.me.a=null;G.n=S.n;stop();
+  if($('game').hidden)show('game');
+  $('lyric').hidden=true;$('opts').hidden=false;$('tip').hidden=$('pass').hidden=true;$('replay').hidden=false;
+  question(s,os);
+  $('half').hidden=true;$('note').textContent='準備好，等大家載入…';
+  const q=Q,ok=()=>{if(q!==Q||!B||B.me.k===k)return;B.me.k=k;report()};
+  fetchMedia([s]).catch(()=>{}).then(()=>{
+    if(q!==Q)return;
+    if(!media[s[1]])return ok();
+    audio.addEventListener('canplay',ok,{once:true});setTimeout(ok,4000); // 有些手機要按過才肯預載，最多等 4 秒
+    audio.src=media[s[1]].a;audio.load();
+    if(q.go)audio.play().catch(()=>{});
+    const nx=BYID.get(S.q.next);if(nx)fetchMedia([nx]).then(()=>{if(media[nx[1]])pre.src=media[nx[1]].a}).catch(()=>{});
+  });
+}
+function bGo(S,k){
+  B.started=k;const q=Q;q.go=true;q.left=SECS-(S.el>2?Math.min(SECS-1,S.el):0); // 中途加入就從剩下的時間開始
+  began();
+  if(audio.src)audio.play().catch(e=>{if(q===Q&&!q.done&&e.name==='NotAllowedError'){$('note').innerHTML='<button class="ghost" id="tap">按這裡開聲音</button>';$('tap').onclick=()=>{audio.play().catch(()=>{});$('note').textContent='按 1 到 4 或直接點選'}}});
+}
+function bAnswer(i){
+  Q.done=true;clearInterval(tick);
+  const ok=Q.opts[i]===Q.s;let pts=0;
+  if(ok){G.combo++;pts=300+Math.round(700*Q.left/SECS)+Math.min(5,G.combo-1)*50}else G.combo=0;
+  B.pick=i;[...$('opts').children].forEach((b,j)=>{b.disabled=true;if(j===i)b.classList.add('pick')});
+  $('ask').textContent=i<0?'時間到！':'已送出！';$('note').textContent='等其他人作答，馬上公布答案';
+  B.me.a={k:B.asked,ok,pts};report();
+}
+function bReveal(S,k){
+  B.shown=k;clearInterval(tick);
+  const mine=S.players.find(p=>p.id===B.id)?.last,ok=!!mine?.ok,i=Q.done?B.pick:-1;
+  if(!Q.done)G.combo=0;
+  Q.done=Q.live=true;
+  paint(i,ok,mine?.pts||0);beep(ok);
+  $('ask').textContent=ok?(G.combo>2?`連對 ${G.combo} 首！`:'答對了！'):i<0?'時間到！':'可惜，猜錯了';
+  reveal(Q.s);
+  $('next').hidden=!B.host;$('next').textContent=S.n>=S.total?'看結果':'下一題';
+}
+// 遊戲中的即時比分
+function duel(S){
+  const me=S.players.find(p=>p.id===B.id);
+  G.score=me?.score||0;hud();$('duel').hidden=false;
+  $('duel').innerHTML=S.players.map((p,i)=>`<li class="${p.id===B.id?'me':''}${p.on?'':' off'}"><b>${i+1}</b><span>${esc(p.name)}</span><strong>${Number(p.score)||0}</strong><i>${S.phase==='reveal'?(p.last?.ok?`+${Number(p.last.pts)||0}`:'沒中'):p.ans?'已答':p.on?'':'離線'}</i></li>`).join('');
+}
+// 房間：大廳與最後結果
+function room(){
+  const S=B.S,end=S?.phase==='over';
+  $('gate').hidden=true;$('vs').hidden=false;$('duel').hidden=true;
+  $('code').textContent=B.code;$('codebox').hidden=end;
+  $('vsT').textContent=end?(S.players[0]?.id===B.id?'你是最強猜歌王！':`${S.players[0]?.name||''} 是最強猜歌王！`):B.host?'把代碼傳給朋友':'等房主開始';
+  if(end&&S.players.length>1&&S.players[0].score===S.players[1].score)$('vsT').textContent='平手！再比一場？';
+  $('plT').textContent=end?'最終排名':`玩家 ${S?.players?.length||0} 人`;
+  $('pl').innerHTML=(S?.players||[]).map((p,i)=>`<li class="${p.id===B.id?'me':''}${p.on?'':' off'}"><b>${end?i+1:'♪'}</b><span>${esc(p.name)}${p.id===S.host?'<small>房主</small>':''}${p.id===B.id?'<small>你</small>':''}</span><strong>${end?Number(p.score)||0:p.on?'':'離線'}</strong></li>`).join('');
+  $('set').hidden=!B.host||end;$('go2').hidden=!B.host||end;$('re').hidden=!B.host||!end;
+  $('wait').textContent=!S?'正在找房間…':B.host?(B.net.some(n=>n.up())?(end?'':S.players.length<2?'房間開好了，等朋友加入。':'人到齊就可以開始。'):'正在連線…'):end?'等房主再開一局。':`${S.total} 題，歌單：${S.cats}`;
+  if(B.host&&!end&&$('rcats').dataset.v!==cats+'|'+bTotal){$('rcats').dataset.v=cats+'|'+bTotal;
+    $('rcats').innerHTML=CATS.map(([c,n])=>`<button data-k="${c}" aria-pressed="${cats.includes(c)}">${n}</button>`).join('');
+    $('rnum').innerHTML=[5,10,15,20].map(n=>`<button data-n="${n}" aria-pressed="${n===bTotal}">${n} 題</button>`).join('')}
+  if($('room').hidden)show('room');
+}
+$('duo').onclick=()=>{$('gate').hidden=false;$('vs').hidden=true;$('rmsg').textContent='';show('room');$('nick').focus({preventScroll:true})};
+$('mk').onclick=()=>enter(rnd(CODE_LEN),true);
+$('join').onsubmit=e=>{e.preventDefault();const c=$('jc').value.toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(c.length!==CODE_LEN){$('rmsg').textContent=`房間代碼是 ${CODE_LEN} 個英文字母或數字。`;$('jc').focus();return}enter(c,false)};
+$('rback').onclick=()=>show('home');
+$('out').onclick=()=>leave();
+$('go2').onclick=hostStart;
+$('re').onclick=()=>{if(!B?.host||B.S.phase!=='over')return;B.S.phase='lobby';B.S.total=bTotal;for(const p of Object.values(B.P))p.score=0;push()};
+$('rcats').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;cats=cats.includes(k)?cats.filter(c=>c!==k):[...cats,k];if(!cats.length)cats=[k];save('cats',cats);push()};
+$('rnum').onclick=e=>{const n=+e.target.closest('button')?.dataset.n;if(!n)return;bTotal=n;save('btotal',n);B.S.total=n;push()};
+$('inv').onclick=async()=>{const url=SITE+'#'+B.code,text=`來「最強猜歌王」跟我對戰！房間代碼 ${B.code}`;
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'最強猜歌王',text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(`${text}\n${url}`);$('inv').textContent='已複製邀請'}catch{$('rmsg').textContent=url}
+  setTimeout(()=>$('inv').textContent='複製邀請連結',2000)};
+addEventListener('pagehide',()=>{if(B&&!B.host)report(true)});
+addEventListener('pageshow',e=>{if(e.persisted&&B&&!B.host)report()});
+$('nick').value=load('nick','');
+{const c=location.hash.slice(1).toUpperCase();if(c.length===CODE_LEN&&[...c].every(x=>ABC.includes(x))){$('duo').click();$('jc').value=c}}
 }
 </script>
 </body>
